@@ -169,3 +169,14 @@ Contributions, issues, and feature requests are welcome! Feel free to open a pul
 ## License
 
 This project is released under the MIT License. See the `LICENSE` file for details.
+
+---
+
+## Releasing
+
+Releases are made locally, without GitHub Actions. Needs the GitHub CLI (`brew install gh`, then `gh auth login`).
+
+1. Move the `[Unreleased]` entries in `CHANGELOG.md` under `## [X.Y.Z] - YYYY-MM-DD` and commit.
+2. Run `make bump`, `make bump-minor` or `make bump-major` (or the `-beta` / `-alpha` variants). It creates the tag, pushes it and creates the GitHub Release with that changelog section.
+
+`make version` shows the latest stable tag.
