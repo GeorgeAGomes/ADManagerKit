@@ -133,6 +133,22 @@ Predefined sizes:
 
 ---
 
+### Rewarded Ad
+
+Add the ad unit ID to your Info.plist under `REWARDED_AD_UNIT_ID`, then:
+
+```swift
+@StateObject private var rewarded = RewardedAdManager()
+
+Button("Watch an ad") {
+    rewarded.show { grantReward() }   // runs only when the reward is earned
+}
+.disabled(rewarded.state != .ready)
+.onAppear { rewarded.preload() }
+```
+
+`state` is `.idle`, `.loading`, `.ready` or `.failed`; the next ad loads as soon as one closes. Set `onError` to log failures.
+
 ## Customization
 
 * **Retry Logic**: Set `retryLimit` when initializing `BannerAdView` to control how many times a failed load retries (with exponential back-off).
