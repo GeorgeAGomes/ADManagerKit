@@ -30,6 +30,10 @@ public final class RewardedAdManager: NSObject, ObservableObject, FullScreenCont
     /// Called on every load or presentation error, e.g. to log it.
     public var onError: ((Error) -> Void)?
 
+    /// Switch for the app to turn rewarded ads off (e.g. from remote config).
+    /// When false nothing loads or shows and `isAvailable` is false.
+    @Published public var isEnabled: Bool = true
+
     private let infoPlistKey: String
     private var ad: RewardedAd?
 
@@ -46,11 +50,11 @@ public final class RewardedAdManager: NSObject, ObservableObject, FullScreenCont
     }
 
     /// The app has an ad unit to ask for.
-    public var isAvailable: Bool { adUnitID != nil }
+    public var isAvailable: Bool { isEnabled && adUnitID != nil }
 
     /// Loads an ad unless one is loaded or loading.
     public func preload() {
-        guard state == .idle || state == .failed, let adUnitID else { return }
+        guard isEnabled, state == .idle || state == .failed, let adUnitID else { return }
         state = .loading
         Task {
             do {
@@ -72,6 +76,7 @@ public final class RewardedAdManager: NSObject, ObservableObject, FullScreenCont
         from viewController: UIViewController? = nil,
         onReward: @escaping @MainActor () -> Void
     ) -> Bool {
+        guard isEnabled else { return false }
         guard let ad, let presenter = viewController ?? Self.topViewController() else {
             preload()
             return false

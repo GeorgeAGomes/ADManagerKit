@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `RewardedAdManager` for rewarded ads: `preload()`, `show(onReward:)` and a published `state`; the ad unit ID comes from `REWARDED_AD_UNIT_ID` in the app's Info.plist
 - `make bump*` targets and `scripts/bump_version.sh`: create the next semver tag, push it and create the GitHub Release locally with `gh`, using the version's section of this changelog (no GitHub Actions)
+- `RewardedAdManager.isEnabled` lets the app switch rewarded ads off (for example from remote config)
 - This changelog
 
 ## [0.1.0-beta.1] - 2025-05-05
