@@ -101,7 +101,8 @@ public final class RewardedAdManager: NSObject, ObservableObject, FullScreenCont
         from viewController: UIViewController? = nil,
         onReward: @escaping @MainActor () -> Void
     ) -> Bool {
-        guard isEnabled else { return false }
+        // Consent can be withdrawn (privacy options) after an ad was loaded.
+        guard isEnabled, AdConsent.shared.canRequestAds else { return false }
         guard let ad, let presenter = viewController ?? UIViewController.adManagerTop() else {
             preload()
             return false
@@ -134,7 +135,8 @@ public final class RewardedAdManager: NSObject, ObservableObject, FullScreenCont
     /// Loads one ad; concurrent callers wait for the same load.
     private func load() async {
         if let loadTask { return await loadTask.value }
-        guard state != .ready, let adUnitID, AdConsent.shared.canRequestAds else { return }
+        // Checked again here: ads may be switched off while consent was awaited.
+        guard isEnabled, state != .ready, let adUnitID, AdConsent.shared.canRequestAds else { return }
         state = .loading
         let task = Task {
             do {
