@@ -1,6 +1,6 @@
 # ADManagerKit
 
-*(Internal Use Only – Not Published to a Public Repository)*
+[![Codacy Badge](https://app.codacy.com/project/badge/Grade/aea97462a1924fdda297948974da4f58)](https://app.codacy.com/gh/GeorgeAGomes/ADManagerKit/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
 
 A Swift package that provides an abstraction layer for multiple ad providers, simplifying:
 
