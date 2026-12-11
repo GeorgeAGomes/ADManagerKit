@@ -92,5 +92,5 @@ echo "tag '$NEW_TAG' created and pushed."
 # --- GitHub release (local, no GitHub Actions) --------------------------------
 PRERELEASE_FLAG=()
 [[ -n "$PRE" ]] && PRERELEASE_FLAG=(--prerelease)
-gh release create "$NEW_TAG" --title "$NEW_TAG" --notes "$NOTES" --verify-tag "${PRERELEASE_FLAG[@]}"
+gh release create "$NEW_TAG" --title "$NEW_TAG" --notes "$NOTES" --verify-tag ${PRERELEASE_FLAG[@]+"${PRERELEASE_FLAG[@]}"}
 echo "GitHub release '$NEW_TAG' created."
