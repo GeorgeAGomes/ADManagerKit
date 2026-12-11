@@ -141,13 +141,26 @@ Add the ad unit ID to your Info.plist under `REWARDED_AD_UNIT_ID`, then:
 @StateObject private var rewarded = RewardedAdManager()
 
 Button("Watch an ad") {
-    rewarded.show { grantReward() }   // runs only when the reward is earned
+    Task {
+        // Consent form first if needed (EEA/UK), then load and show.
+        await rewarded.showWhenReady { grantReward() }   // runs only when the reward is earned
+    }
 }
-.disabled(rewarded.state != .ready)
+.disabled(rewarded.isPreparing || rewarded.state == .loading)
 .onAppear { rewarded.preload() }
 ```
 
 `state` is `.idle`, `.loading`, `.ready` or `.failed`; the next ad loads as soon as one closes. Set `onError` to log failures.
+
+### Consent (GDPR / UMP)
+
+`AdConsent.shared` wraps Google's User Messaging Platform. Set up the message in AdMob under **Privacy & messaging** (European regulations).
+
+* `ADManagerKit().start` only checks consent, without showing anything, and starts the SDK once ads may be requested.
+* The form is shown the first time the person asks for an ad: `RewardedAdManager.showWhenReady` calls `AdConsent.shared.gather()`, which shows it only to people in the EEA/UK who have not answered yet. `preload()` never shows it and loads nothing until consent allows.
+* When `AdConsent.shared.isPrivacyOptionsRequired` is true, show a settings row that calls `await AdConsent.shared.presentPrivacyOptions()` so the person can change their choice.
+* Testing outside Europe: set `AdConsent.shared.debugRegion = .eea` (and `testDeviceIdentifiers` on a device) before `start`, and `AdConsent.shared.reset()` to see the form again.
+* `BannerAdView` does not check consent itself: in a banner app, call `await AdConsent.shared.gather()` before showing banners.
 
 ## Customization
 
