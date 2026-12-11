@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `RewardedAdManager.isEnabled` lets the app switch rewarded ads off (for example from remote config)
 - This changelog
 
+### Fixed
+- `scripts/bump_version.sh` refuses to run with untracked files (checks `git status --porcelain`)
+- `scripts/bump_version.sh` checks `gh auth status` before creating the tag, so a tag is never pushed without its release
+
 ## [0.1.0-beta.1] - 2025-05-05
 
 ### Added

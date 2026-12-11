@@ -10,8 +10,9 @@ BUMP="${1:-patch}"
 PRE="${2:-}"   # e.g. "alpha", "beta", or "" for stable
 
 # --- validate working tree ---------------------------------------------------
-if ! git diff --quiet || ! git diff --cached --quiet; then
-  echo "error: working tree is not clean. commit or stash your changes first." >&2
+# --porcelain also catches untracked files, which git diff does not.
+if [[ -n "$(git status --porcelain)" ]]; then
+  echo "error: working tree is not clean. commit, stash or remove your changes (untracked files too) first." >&2
   exit 1
 fi
 
@@ -74,6 +75,12 @@ fi
 
 if ! command -v gh >/dev/null 2>&1; then
   echo "error: GitHub CLI (gh) not found. install it with 'brew install gh' and run 'gh auth login'." >&2
+  exit 1
+fi
+
+# Checked before tagging: a pushed tag without its release is hard to undo.
+if ! gh auth status >/dev/null 2>&1; then
+  echo "error: GitHub CLI is not logged in. run 'gh auth login' and try again." >&2
   exit 1
 fi
 
