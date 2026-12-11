@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `AdConsent` (Google User Messaging Platform) for GDPR consent in the EEA and the UK: `refresh()` checks silently, `gather()` shows the form only when needed, `presentPrivacyOptions()` lets the person change their choice, plus debug geography and `reset()`
+- `RewardedAdManager.showWhenReady(onReward:)`: asks for consent first when needed, then loads and shows the ad; `isPreparing` is true meanwhile
+
+### Changed
+- `ADManagerKit().start` starts the Google Mobile Ads SDK only once consent allows ad requests (right away outside the EEA/UK or after an earlier answer, otherwise after `gather()`)
+- `RewardedAdManager.preload()` loads nothing until consent allows it and never shows the form
+
 ## [0.1.0] - 2026-12-11
 
 ### Added

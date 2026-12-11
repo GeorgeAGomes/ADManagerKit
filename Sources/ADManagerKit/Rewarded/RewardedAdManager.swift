@@ -8,8 +8,12 @@ import SwiftUI
 import GoogleMobileAds
 
 /// Loads and shows rewarded ads. Observe `state` to show a loading or ready
-/// control, call `preload()` ahead of time and `show(onReward:)` when the
-/// person chooses to watch.
+/// control, call `preload()` ahead of time and `showWhenReady(onReward:)`
+/// when the person chooses to watch.
+///
+/// Consent (GDPR, `AdConsent`): `preload()` loads only where ads may already
+/// be requested. `showWhenReady` first shows Google's consent form to people
+/// in the EEA/UK who have not answered it, then loads and shows the ad.
 ///
 /// The ad unit ID comes from the app's Info.plist (`REWARDED_AD_UNIT_ID` by
 /// default), like `BannerAdView` reads `BANNER_AD_UNIT_ID`.
@@ -36,6 +40,9 @@ public final class RewardedAdManager: NSObject, ObservableObject, FullScreenCont
 
     private let infoPlistKey: String
     private var ad: RewardedAd?
+    /// True while `showWhenReady` is asking for consent or loading.
+    @Published public private(set) var isPreparing = false
+    private var loadTask: Task<Void, Never>?
 
     /// - Parameter infoPlistKey: Info.plist key holding the rewarded ad unit ID.
     public init(infoPlistKey: String = "REWARDED_AD_UNIT_ID") {
@@ -52,32 +59,50 @@ public final class RewardedAdManager: NSObject, ObservableObject, FullScreenCont
     /// The app has an ad unit to ask for.
     public var isAvailable: Bool { isEnabled && adUnitID != nil }
 
-    /// Loads an ad unless one is loaded or loading.
+    /// Loads an ad unless one is loaded or loading. Never shows the consent
+    /// form: where consent is still missing it does nothing.
     public func preload() {
-        guard isEnabled, state == .idle || state == .failed, let adUnitID else { return }
-        state = .loading
+        guard isEnabled, state == .idle || state == .failed else { return }
         Task {
-            do {
-                let ad = try await RewardedAd.load(with: adUnitID, request: Request())
-                ad.fullScreenContentDelegate = self
-                self.ad = ad
-                state = .ready
-            } catch {
-                report(error)
-                state = .failed
-            }
+            await AdConsent.shared.refresh()
+            guard AdConsent.shared.canRequestAds else { return }
+            await load()
         }
+    }
+
+    /// For a tap on "watch ad": asks for consent first when this person must
+    /// give it (EEA/UK, not answered yet), then loads the ad if needed and
+    /// shows it. `onReward` runs only when the reward is earned. Returns
+    /// false when nothing was shown (no consent, no ad, or disabled).
+    @discardableResult
+    public func showWhenReady(
+        from viewController: UIViewController? = nil,
+        onReward: @escaping @MainActor () -> Void
+    ) async -> Bool {
+        guard isEnabled, adUnitID != nil, !isPreparing else { return false }
+        isPreparing = true
+        defer { isPreparing = false }
+        guard await AdConsent.shared.gather(from: viewController) else {
+            // Consent could not be checked (offline, or no message set up in
+            // AdMob): no ad may be requested, so report it like a failed load.
+            state = .failed
+            return false
+        }
+        if state != .ready { await load() }
+        guard state == .ready else { return false }
+        return show(from: viewController, onReward: onReward)
     }
 
     /// Shows the loaded ad. `onReward` runs only when the person earns the
     /// reward. Returns false (and starts loading) when no ad is ready.
+    /// Prefer `showWhenReady`, which also handles consent.
     @discardableResult
     public func show(
         from viewController: UIViewController? = nil,
         onReward: @escaping @MainActor () -> Void
     ) -> Bool {
         guard isEnabled else { return false }
-        guard let ad, let presenter = viewController ?? Self.topViewController() else {
+        guard let ad, let presenter = viewController ?? UIViewController.adManagerTop() else {
             preload()
             return false
         }
@@ -106,17 +131,29 @@ public final class RewardedAdManager: NSObject, ObservableObject, FullScreenCont
 
     // MARK: Private
 
+    /// Loads one ad; concurrent callers wait for the same load.
+    private func load() async {
+        if let loadTask { return await loadTask.value }
+        guard state != .ready, let adUnitID, AdConsent.shared.canRequestAds else { return }
+        state = .loading
+        let task = Task {
+            do {
+                let ad = try await RewardedAd.load(with: adUnitID, request: Request())
+                ad.fullScreenContentDelegate = self
+                self.ad = ad
+                state = .ready
+            } catch {
+                report(error)
+                state = .failed
+            }
+        }
+        loadTask = task
+        await task.value
+        loadTask = nil
+    }
+
     private func report(_ error: Error) {
         lastError = error
         onError?(error)
-    }
-
-    private static func topViewController() -> UIViewController? {
-        let scene = UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .first { $0.activationState == .foregroundActive }
-        var top = scene?.keyWindow?.rootViewController
-        while let presented = top?.presentedViewController { top = presented }
-        return top
     }
 }
