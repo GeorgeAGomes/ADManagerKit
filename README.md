@@ -1,6 +1,6 @@
 # ADManagerKit
 
-*(Internal Use Only – Not Published to a Public Repository)*
+[![Codacy Badge](https://app.codacy.com/project/badge/Grade/aea97462a1924fdda297948974da4f58)](https://app.codacy.com/gh/GeorgeAGomes/ADManagerKit/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
 
 A Swift package that provides an abstraction layer for multiple ad providers, simplifying:
 
@@ -133,6 +133,22 @@ Predefined sizes:
 
 ---
 
+### Rewarded Ad
+
+Add the ad unit ID to your Info.plist under `REWARDED_AD_UNIT_ID`, then:
+
+```swift
+@StateObject private var rewarded = RewardedAdManager()
+
+Button("Watch an ad") {
+    rewarded.show { grantReward() }   // runs only when the reward is earned
+}
+.disabled(rewarded.state != .ready)
+.onAppear { rewarded.preload() }
+```
+
+`state` is `.idle`, `.loading`, `.ready` or `.failed`; the next ad loads as soon as one closes. Set `onError` to log failures.
+
 ## Customization
 
 * **Retry Logic**: Set `retryLimit` when initializing `BannerAdView` to control how many times a failed load retries (with exponential back-off).
@@ -153,3 +169,14 @@ Contributions, issues, and feature requests are welcome! Feel free to open a pul
 ## License
 
 This project is released under the MIT License. See the `LICENSE` file for details.
+
+---
+
+## Releasing
+
+Releases are made locally, without GitHub Actions. Needs the GitHub CLI (`brew install gh`, then `gh auth login`).
+
+1. Move the `[Unreleased]` entries in `CHANGELOG.md` under `## [X.Y.Z] - YYYY-MM-DD` and commit.
+2. Run `make bump`, `make bump-minor` or `make bump-major` (or the `-beta` / `-alpha` variants). It creates the tag, pushes it and creates the GitHub Release with that changelog section.
+
+`make version` shows the latest stable tag.
